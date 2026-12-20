@@ -205,57 +205,59 @@ theorem L_ltRow (x y : ℕ) (h : x < y) :
   · linarith [strictMono_L h]
   · linarith [L_nonneg (show 0 < y by omega)]
 
+-- A missed bound is a strict inequality. The solver puts the variable
+-- being bounded first in both rows.
+private theorem miss_upper_iff (a b : ℝ) : N(0; -1, a; 1, b) ↔ b < a := by
+  rows
+  rw [zero_mul, zero_add, neg_one_mul, one_mul, add_zero, neg_add_eq_sub, sub_neg]
+
+private theorem miss_lower_iff (a b : ℝ) : N(0; 1, a; -1, b) ↔ a < b := by
+  rows
+  rw [zero_mul, zero_add, one_mul, neg_one_mul, add_zero, ← sub_eq_add_neg, sub_neg]
+
 theorem L_max_up (x y z : ℕ) (h : z = max x y) :
     N(0; -1, L z; 1, L x) → N(0; -1, L z; 1, L y) → False := by
-  rcases (show z = x ∨ z = y by omega) with e | e <;> rw [e] <;> rows <;> linarith
+  simp only [miss_upper_iff, strictMono_L.lt_iff_lt, h]
+  exact fun hx hy => lt_irrefl _ (max_lt hx hy)
 
 theorem L_max_lo (x y z : ℕ) (h : z = max x y) :
     (N(0; 1, L z; -1, L x) → False) ∧
     (N(0; 1, L z; -1, L y) → False) := by
-  have hx : x ≤ z := by omega
-  have hy : y ≤ z := by omega
-  rows
-  · linarith [L_le hx]
-  · linarith [L_le hy]
+  simp only [miss_lower_iff, strictMono_L.lt_iff_lt, h]
+  exact ⟨(le_max_left ..).not_gt, (le_max_right ..).not_gt⟩
 
 theorem L_min_up (x y z : ℕ) (h : z = min x y) :
     (N(0; -1, L z; 1, L x) → False) ∧
     (N(0; -1, L z; 1, L y) → False) := by
-  have hx : z ≤ x := by omega
-  have hy : z ≤ y := by omega
-  rows
-  · linarith [L_le hx]
-  · linarith [L_le hy]
+  simp only [miss_upper_iff, strictMono_L.lt_iff_lt, h]
+  exact ⟨(min_le_left ..).not_gt, (min_le_right ..).not_gt⟩
 
 theorem L_min_lo (x y z : ℕ) (h : z = min x y) :
     N(0; 1, L z; -1, L x) → N(0; 1, L z; -1, L y) → False := by
-  rcases (show z = x ∨ z = y by omega) with e | e <;> rw [e] <;> rows <;> linarith
+  simp only [miss_lower_iff, strictMono_L.lt_iff_lt, h]
+  exact fun hx hy => lt_irrefl _ (lt_min hx hy)
 
 theorem V_max_up (x y z : ℕ) (h : z = max x y) :
     N(0; -1, V z; 1, V x) → N(0; -1, V z; 1, V y) → False := by
-  rcases (show z = x ∨ z = y by omega) with e | e <;> rw [e] <;> rows <;> linarith
+  simp only [miss_upper_iff, V, Nat.cast_lt, h]
+  exact fun hx hy => lt_irrefl _ (max_lt hx hy)
 
 theorem V_max_lo (x y z : ℕ) (h : z = max x y) :
     (N(0; 1, V z; -1, V x) → False) ∧
     (N(0; 1, V z; -1, V y) → False) := by
-  have hx : x ≤ z := by omega
-  have hy : y ≤ z := by omega
-  rows
-  · linarith [(Nat.cast_le (α := ℝ)).2 hx]
-  · linarith [(Nat.cast_le (α := ℝ)).2 hy]
+  simp only [miss_lower_iff, V, Nat.cast_lt, h]
+  exact ⟨(le_max_left ..).not_gt, (le_max_right ..).not_gt⟩
 
 theorem V_min_up (x y z : ℕ) (h : z = min x y) :
     (N(0; -1, V z; 1, V x) → False) ∧
     (N(0; -1, V z; 1, V y) → False) := by
-  have hx : z ≤ x := by omega
-  have hy : z ≤ y := by omega
-  rows
-  · linarith [(Nat.cast_le (α := ℝ)).2 hx]
-  · linarith [(Nat.cast_le (α := ℝ)).2 hy]
+  simp only [miss_upper_iff, V, Nat.cast_lt, h]
+  exact ⟨(min_le_left ..).not_gt, (min_le_right ..).not_gt⟩
 
 theorem V_min_lo (x y z : ℕ) (h : z = min x y) :
     N(0; 1, V z; -1, V x) → N(0; 1, V z; -1, V y) → False := by
-  rcases (show z = x ∨ z = y by omega) with e | e <;> rw [e] <;> rows <;> linarith
+  simp only [miss_lower_iff, V, Nat.cast_lt, h]
+  exact fun hx hy => lt_irrefl _ (lt_min hx hy)
 
 theorem L_zeroRow (x : ℕ) (h : x = 0) :
     N(-1; -1, L x) → False := by
@@ -298,39 +300,34 @@ theorem L_add_lo (x y z : ℕ) (h : z = x + y) :
   · linarith [L_le (show x ≤ z by omega)]
   · linarith [L_le (show y ≤ z by omega)]
 
+-- Missing the upper bound L 0 already gives the positivity needed by the log laws.
+private theorem miss_L_zero_iff (x : ℕ) : N(-1; -1, L x) ↔ 0 < x := by
+  rw [← strictMono_L.lt_iff_lt, L_zero]
+  rows
+  rw [mul_one, neg_one_mul, add_zero, ← sub_eq_add_neg, sub_neg]
+
 theorem L_mulRow_up (x y z : ℕ) (h : z = x * y) :
     (N(0; -1, L z; 1, L x; 1, L y) → N(-1; -1, L z) → False) ∧
     (N(-1; -1, L z) → N(0; 1, L x) → False) ∧
     (N(-1; -1, L z) → N(0; 1, L y) → False) := by
-  by_cases hz : z = 0
-  · rw [hz]
-    rows <;> linarith [L_zero]
-  rw [h] at hz
-  have hx : 0 < x := Nat.pos_of_ne_zero (left_ne_zero_of_mul hz)
-  have hy : 0 < y := Nat.pos_of_ne_zero (right_ne_zero_of_mul hz)
-  subst z
+  simp only [h, miss_L_zero_iff, CanonicallyOrderedAdd.mul_pos, and_imp]
   rows
-  · linarith [L_mul hx hy]
-  · linarith [L_nonneg hx]
-  · linarith [L_nonneg hy]
+  · linarith [L_mul ‹0 < x› ‹0 < y›]
+  · linarith [L_nonneg ‹0 < x›]
+  · linarith [L_nonneg ‹0 < y›]
 
 theorem L_mulRow_lo (x y z : ℕ) (h : z = x * y) :
     N(0; 1, L z; -1, L x; -1, L y) → N(-1; -1, L x) → N(-1; -1, L y) → False := by
-  subst z
+  simp only [h, miss_L_zero_iff]
   rows
-  rcases x.eq_zero_or_pos with rfl | hx
-  · linarith [L_zero]
-  rcases y.eq_zero_or_pos with rfl | hy
-  · linarith [L_zero]
-  linarith [L_mul hx hy]
+  linarith [L_mul ‹0 < x› ‹0 < y›]
 
 theorem L_powRow_up (x y z : ℕ) (h : z = x ^ y) (n : ℕ) (e : y = n) (p : decide (0 < n) = true) :
     N(0; -1, L z; (n : Int), L x) → N(-1; -1, L z) → False := by
-  subst z; subst y; rows
-  rcases x.eq_zero_or_pos with rfl | hx
-  · have e := zero_pow (M₀ := ℕ) (of_decide_eq_true p).ne'
-    linarith [L_zero, congrArg L e]
-  linarith [L_pow hx n]
+  have hn := (of_decide_eq_true p).ne'
+  simp only [h, e, miss_L_zero_iff, Nat.pow_pos_iff, hn, or_false]
+  rows
+  linarith [L_pow ‹0 < x› n]
 
 theorem L_powRow_lo (x y z : ℕ) (h : z = x ^ y) (n : ℕ) (e : y = n) (p : decide (0 < n) = true) :
     N(0; 1, L z; -(n : Int), L x) → False := by
