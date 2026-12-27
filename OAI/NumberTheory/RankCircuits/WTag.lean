@@ -55,11 +55,9 @@ lemma branchEval_oe (v : FinEmb K p) (F : Frame S) {U : Set F.M}
     W.branchEval v 0 (M.oe F U x) = M.act.e F U (W.branchEval v 0 x) := by
   induction x using TensorProduct.inductionOn with
   | tmul x y =>
-    simp only [oe, Over.lmap_tmul, LinearMap.toAddMonoidHom_coe, W.branchEval_tmul,
-      ghost_e M F h]
-    rw [zpow_zero, one_smul,mul_comm (W.ghost 0 x), mul_comm _ (algebraMap _ _ _),
-      ← Algebra.smul_def,← Algebra.smul_def,map_smul]
-  | _ => simp_all
+    simp [oe, M.ghost_e F h, LinearMap.map_mul_algebraMap]
+  | add _ _ hx hy =>
+    simp [hx, hy]
 
 end Model
 
@@ -76,17 +74,15 @@ lemma coord_overVal (b : Basis ι ℤ (𝓞 K)) (i : ι) (f : α → Over K (Ain
 
 lemma branchEval_overVal (v : FinEmb K p) (j : ℤ) (f : α → Over K (Ainf p)) :
     W.branchEval v j (w.overVal f) = w.x.val (fun a => W.branchEval v j (f a)) := by
-  obtain ⟨z,rfl⟩ := (Over.pi _ _ _).surjective f
-  simp [overVal,Over.pi_apply]
+  obtain ⟨z, rfl⟩ := (Over.pi _ _ _).surjective f
+  simp [overVal, Over.pi_apply]
   induction z using TensorProduct.inductionOn with
-  | add _ _ hx hy =>
-    simp [hx,hy]
-    rw [← map_add]
-    rfl
   | tmul x y =>
     simp [Model.Symbol.ghost_wval]
-
-    rw [← w.x.val.commutes,← map_mul]
+    exact (w.x.val.toLinearMap.map_mul_algebraMap (fun a => W.ghost j (x a)) (v (y : K))).symm
+  | add _ _ hx hy =>
+    simp [hx, hy]
+    rw [← map_add]
     rfl
 
 def signal : (α → 𝓞 K) →+* Over K (W p w.M.A) :=
